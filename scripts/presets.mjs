@@ -1,6 +1,6 @@
-/** ZFT NPC Enhancer v13.0.0-dev.7 — pure, testable preset rules. */
+/** ZFT NPC Enhancer v14.0.0-dev.2 — pure, testable preset rules. */
 export const MODULE_ID = "zft-npc-enhancer";
-export const VERSION = "13.0.0-dev.7";
+export const VERSION = "14.0.0-dev.2";
 
 export const PRESETS = Object.freeze({
   sturdy: Object.freeze({ hpPercent: 150, ac: 0, attack: 0, damage: 0, saves: 0 }),
@@ -39,30 +39,31 @@ export function hpBonus(max, hpPercent) {
 }
 
 /** Prevent unbuffing from healing damage, introducing negative HP, or leaving value above max. */
-export function reversedHp(max, current, bonus) {
-  if (![max, current, bonus].every(Number.isSafeInteger) || bonus < 0) {
+export function reversedHp(max, current, bonus, tempmax = 0) {
+  if (![max, current, bonus, tempmax].every(Number.isSafeInteger) || bonus < 0) {
     throw new Error("Invalid HP state for reversal.");
   }
   const nextMax = Math.max(1, max - bonus);
-  const nextValue = Math.min(nextMax, Math.max(0, current - bonus));
+  const nextValue = Math.min(Math.max(0, nextMax + tempmax), Math.max(0, current - bonus));
   return { max: nextMax, value: nextValue };
 }
 
-/** D&D5e 5.2.x–5.3.x paths, not the redesigned D&D5e 6.x roll paths. */
-export function effectChanges(config, addMode, hpDelta = 0) {
+/** Native V14 / D&D5e 6.1.1 changes. Preserve IDs of retained change rows on Update. */
+export function effectChanges(config, hpDelta = 0, previous = []) {
   if (!Number.isSafeInteger(hpDelta) || hpDelta < 0) throw new Error("Invalid calculated HP bonus.");
   const changes = [];
   const push = (key, bonus) => {
-    if (bonus > 0) changes.push({ key, mode: addMode, value: String(bonus), priority: 20 });
+    if (bonus <= 0) return;
+    const prior = previous.find(change => change.key === key);
+    changes.push({ ...(prior?._id ? { _id: prior._id } : {}), key,
+      type: "add", phase: "initial", value: String(bonus), priority: 20 });
   };
-  // D&D5e NPC HP max is a numeric schema field. Keeping this value in the
-  // managed effect makes it visible, reversible, and token-local.
   push("system.attributes.hp.max", hpDelta);
   push("system.attributes.ac.bonus", config.ac);
   for (const type of ["mwak", "rwak", "msak", "rsak"]) {
-    push(`system.bonuses.${type}.attack`, config.attack);
-    push(`system.bonuses.${type}.damage`, config.damage);
+    push(`system.rolls.attack.${type}.bonus`, config.attack);
+    push(`system.rolls.damage.${type}.bonus`, config.damage);
   }
-  push("system.bonuses.abilities.save", config.saves);
+  push("system.rolls.ability.save.bonus", config.saves);
   return changes;
 }

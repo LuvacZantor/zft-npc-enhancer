@@ -3,63 +3,7 @@ import assert from "node:assert/strict";
 import { runSelected, selectedTokenIds, inspectSelection, verifyEnvironment } from "../scripts/service.mjs";
 import { PRESETS, MODULE_ID } from "../scripts/presets.mjs";
 
-function setup({ actorType = "npc", actorLink = false, gm = true, owner = true, hp = 100, value = 70, version = "5.2.5" } = {}) {
-  const tokenFlags = new Map();
-  const source = { hp: { max: hp, value } };
-  let effectSequence = 0;
-  const effects = new Map();
-  effects.find = predicate => [...effects.values()].find(predicate);
-  const actor = {
-    type: actorType, isOwner: owner, effects, _updates: [],
-    system: { attributes: { hp: { max: hp, value } } },
-    _baseMax: hp,
-    prepareData() {
-      const bonus = [...effects.values()].filter(e => !e.disabled)
-        .flatMap(e => e.changes ?? [])
-        .filter(c => c.key === "system.attributes.hp.max" && c.mode === 2)
-        .reduce((sum, c) => sum + Number(c.value), 0);
-      this.system.attributes.hp.max = this._baseMax + bonus;
-      this.system.attributes.hp.value = Math.min(this.system.attributes.hp.max, this.system.attributes.hp.value);
-    },
-    async createEmbeddedDocuments(type, payloads) {
-      assert.equal(type,"ActiveEffect");
-      return payloads.map(data=>{
-        const id=`effect${++effectSequence}`;
-        const effect={...data,id,getFlag(ns,key){return this.flags?.[ns]?.[key]},
-          async update(changes){
-            for (const [key,value] of Object.entries(changes)) {
-              if (key === `flags.${MODULE_ID}`) this.flags[MODULE_ID]=structuredClone(value);
-              else if (key === `flags.${MODULE_ID}.stealth`) (this.flags[MODULE_ID] ??= {}).stealth=value;
-              else this[key]=structuredClone(value);
-            }
-            actor.prepareData();
-          }};
-        effects.set(id,effect);return effect;
-      }).map(effect => { this.prepareData(); return effect; });
-    },
-    async deleteEmbeddedDocuments(type, ids) { for (const id of ids) effects.delete(id); this.prepareData(); },
-    async update(changes, options = {}) {
-      this._updates.push({ changes: structuredClone(changes), options: structuredClone(options) });
-      const hp=this.system.attributes.hp;
-      if (changes["system.attributes.hp.max"]!==undefined) this._baseMax=changes["system.attributes.hp.max"];
-      if (changes["system.attributes.hp.value"]!==undefined) hp.value=changes["system.attributes.hp.value"];
-      this.prepareData();
-    }
-  };
-  const token={
-    id:"abc",uuid:"Scene.scene1.Token.abc",name:"Test Orc",actor,actorLink,
-    getFlag:(ns,key)=>tokenFlags.get(`${ns}.${key}`),
-    async setFlag(ns,key,val){tokenFlags.set(`${ns}.${key}`,structuredClone(val));},
-    async unsetFlag(ns,key){tokenFlags.delete(`${ns}.${key}`);}
-  };
-  const tokens=new Map([[token.id,token]]);
-  globalThis.game={release:{generation:13},version:"13.351",system:{id:"dnd5e",version},user:{isGM:gm}};
-  globalThis.canvas={scene:{id:"scene1",tokens},tokens:{controlled:[{document:token}]}};
-  globalThis.CONST={ACTIVE_EFFECT_MODES:{ADD:2}};
-  globalThis.foundry={utils:{deepClone:structuredClone}};
-  globalThis.ui={notifications:{info(){},warn(){},error(){}}};
-  return {token,actor,source,ids:{sceneId:"scene1",tokenIds:["abc"]}};
-}
+import { setup } from "./helpers.mjs";
 
 test("apply elite, take damage, remove: preserve wounds and source",async()=>{
   const {token,actor,source,ids}=setup();
@@ -72,8 +16,8 @@ test("apply elite, take damage, remove: preserve wounds and source",async()=>{
   assert.equal(actor._baseMax,100,"original numeric max is unchanged by the v2 effect");
   assert.equal(token.getFlag(MODULE_ID,"enhancement").schema,2);
   assert.equal(token.getFlag(MODULE_ID,"enhancement").hpDelta,50);
-  assert.equal([...actor.effects.values()][0].changes.length,11);
-  assert([...actor.effects.values()][0].changes.some(c => c.key === "system.attributes.hp.max" && c.value === "50"));
+  assert.equal([...actor.effects.values()][0].system.changes.length,11);
+  assert([...actor.effects.values()][0].system.changes.some(c => c.key === "system.attributes.hp.max" && c.value === "50"));
   actor.system.attributes.hp.value-=30;
   r=await runSelected("remove",ids);
   assert.equal(r[0].status,"removed");
@@ -103,8 +47,8 @@ test("player characters are untouched",async()=>{
 });
 test("non-GM and incompatible D&D5e are blocked",async()=>{
   setup({gm:false});assert.throws(()=>verifyEnvironment(),/Only a GM/);
-  setup({version:"5.3.3"});assert.doesNotThrow(()=>verifyEnvironment());
-  setup({version:"6.0.0"});assert.throws(()=>verifyEnvironment(),/5.2.x or 5.3.x/);
+  setup({version:"6.1.1"});assert.doesNotThrow(()=>verifyEnvironment());
+  setup({version:"5.2.5"});assert.throws(()=>verifyEnvironment(),/6.1.1/);
 });
 test("manually deleted stat effect still allows recorded HP removal",async()=>{
   const {actor,ids}=setup();
@@ -139,7 +83,7 @@ test("new Sturdy effect carries concrete HP value and survives remove", async ()
   const { actor, ids } = setup({ hp: 75, value: 55 });
   const result = await runSelected("apply", ids, PRESETS.sturdy, "sturdy");
   assert.equal(result[0].status, "applied");
-  assert.deepEqual([...actor.effects.values()][0].changes.map(c => [c.key, c.value]), [["system.attributes.hp.max", "38"]]);
+  assert.deepEqual([...actor.effects.values()][0].system.changes.map(c => [c.key, c.value]), [["system.attributes.hp.max", "38"]]);
   assert.deepEqual(actor.system.attributes.hp, { max: 113, value: 93 });
   const out = await runSelected("remove", ids);
   assert.equal(out[0].status, "removed");
@@ -152,7 +96,7 @@ test("only AC enhancement writes correct effect value without changing HP", asyn
   const result = await runSelected("apply", ids, config, "custom");
   assert.equal(result[0].status, "applied");
   const [effect] = [...actor.effects.values()];
-  assert.deepEqual(effect.changes.map(c => [c.key, c.mode, c.value]), [["system.attributes.ac.bonus", 2, "2"]]);
+  assert.deepEqual(effect.system.changes.map(c => [c.key, c.type, c.value]), [["system.attributes.ac.bonus", "add", "2"]]);
   assert.deepEqual(actor.system.attributes.hp, { max: 125, value: 100 });
   assert.equal((await runSelected("remove", ids))[0].status, "removed");
   assert.deepEqual(actor.system.attributes.hp, { max: 125, value: 100 });
@@ -161,11 +105,11 @@ test("only AC enhancement writes correct effect value without changing HP", asyn
 test("other effects survive managed enhancement removal", async () => {
   const { actor, ids } = setup();
   const [foreign] = await actor.createEmbeddedDocuments("ActiveEffect", [{
-    name: "Bless", changes: [{ key: "system.bonuses.abilities.save", mode: 2, value: "1d4" }], flags: {}
+    name: "Bless", changes: [{ key: "system.rolls.ability.save.bonus", mode: 2, value: "1d4" }], flags: {}
   }]);
   assert.equal((await runSelected("apply", ids, PRESETS.boss, "boss"))[0].status, "applied");
   const [enhanced] = [...actor.effects.values()].filter(e => e.id !== foreign.id);
-  assert(enhanced.changes.some(c => c.key === "system.bonuses.abilities.save" && c.value === "2"));
+  assert(enhanced.system.changes.some(c => c.key === "system.rolls.ability.save.bonus" && c.value === "2"));
   assert.equal((await runSelected("remove", ids))[0].status, "removed");
   assert.equal(actor.effects.size, 1);
   assert.equal(actor.effects.get(foreign.id), foreign);
@@ -196,7 +140,7 @@ test("update in place preserves original effect ID and previously dealt damage",
   assert.equal([...actor.effects.keys()][0],original,"effect ID must not change");
   assert.equal(actor.effects.size,1);
   const effect=actor.effects.get(original);
-  assert(effect.changes.some(c=>c.key==="system.attributes.hp.max"&&c.value==="100"));
+  assert(effect.system.changes.some(c=>c.key==="system.attributes.hp.max"&&c.value==="100"));
   assert.equal(effect.flags[MODULE_ID].preset,"boss");
   assert.equal(token.getFlag(MODULE_ID,"enhancement").preset,"boss");
   assert.equal((await runSelected("remove",ids))[0].status,"removed");
@@ -214,7 +158,7 @@ test("update to lower HP percent keeps wounds and does not recreate effect",asyn
   assert.equal(actor.system.attributes.hp.max,100);
   assert.equal(actor.system.attributes.hp.value,60);
   assert.equal([...actor.effects.keys()][0],original);
-  assert.deepEqual(actor.effects.get(original).changes.map(c=>c.key),["system.attributes.ac.bonus"]);
+  assert.deepEqual(actor.effects.get(original).system.changes.map(c=>c.key),["system.attributes.ac.bonus"]);
   await runSelected("remove",ids);
   assert.equal(actor.system.attributes.hp.value,60);
 });

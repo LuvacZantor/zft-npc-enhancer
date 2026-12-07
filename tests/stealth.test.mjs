@@ -25,7 +25,7 @@ test("HP update options suppress only NPC Enhancer bookkeeping", () => {
   assert.deepEqual(hpUpdateOptions(false), {dnd5e:{concentrationCheck:false}});
 });
 
-test("V13 scrolling effects use a narrow wrapper shared by GM/player; unrelated effects pass through", () => {
+test("V14 scrolling effects use a narrow wrapper shared by GM/player; unrelated effects pass through", () => {
   let calls=0;
   class MockEffect {
     constructor(flags) { this.flags=flags; }

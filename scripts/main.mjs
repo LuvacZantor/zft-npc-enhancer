@@ -1,56 +1,65 @@
-/** ZFT NPC Enhancer v13.0.0-dev.7 — bootstrap and optional toolbar integration. */
+/** ZFT NPC Enhancer v14.0.0-dev.2: native V14 bootstrap and optional toolbar. */
 import { MODULE_ID, VERSION } from "./presets.mjs";
 import { openEnhancer, registerUI, isSupported } from "./ui.mjs";
 import { installStealthStatusFilter, registerStealthSetting } from "./stealth.mjs";
 
 const LOG = `[ZFT] 🛠️ v${VERSION} | NPC Enhancer`;
 let zftRegistered = false;
+let registering = false;
+const tool = { name: "npc-enhancer", title: "NPC Enhancer", icon: "fa-solid fa-user-gear",
+  order: 70, button: true, gmOnly: true, visible: true, onChange: () => openEnhancer() };
 
-const tools = [
-  { name: "npc-enhancer", title: "NPC Enhancer", icon: "fa-solid fa-shield-halved", order: 70,
-    button: true, gmOnly: true, visible: true, onChange: () => openEnhancer() }
-];
+function registerWithTools() {
+  if (!game.user?.isGM || !isSupported()) return false;
+  const zft = game.modules.get("zft-tools");
+  if (!zft?.active || typeof zft.api?.registerTool !== "function") return zftRegistered = false;
+  if (zftRegistered || registering) return zftRegistered;
+  registering = true;
+  try { zftRegistered = Boolean(zft.api.registerTool(MODULE_ID, tool)); }
+  catch (error) { console.warn(`${LOG} ⚠️ | Optional Tools registration failed`, error); }
+  finally { registering = false; }
+  return zftRegistered;
+}
+
+function populateControls(controls) {
+  if (!game.user?.isGM || !isSupported()) return;
+  registerWithTools();
+  if (zftRegistered) { delete controls[MODULE_ID]; return; }
+  const select = `${MODULE_ID}-select`;
+  controls[MODULE_ID] = {
+    name: MODULE_ID, title: "NPC Enhancer", icon: tool.icon, order: 995,
+    visible: true, activeTool: select, onChange: () => {},
+    tools: {
+      [select]: { name: select, title: "NPC Enhancer", icon: tool.icon, order: 0, visible: true, onChange: () => {} },
+      [tool.name]: { ...tool, order: 1 }
+    }
+  };
+}
 
 Hooks.once("init", () => {
   registerStealthSetting();
   registerUI();
-  // This is only used when ZFT Tools isn't available. V13 group structure follows ZFT Tools' established API.
-  Hooks.on("getSceneControlButtons", controls => {
-    if (!game.user?.isGM || zftRegistered || !isSupported()) return;
-    const neutral = { name: `${MODULE_ID}-select`, title: "NPC Enhancer", icon: "fa-solid fa-shield-halved",
-      button: false, order: 0, visible: true, onChange: () => {} };
-    controls[MODULE_ID] = {
-      name: MODULE_ID, title: "NPC Enhancer", icon: "fa-solid fa-shield-halved", order: 995,
-      visible: true, activeTool: neutral.name, onChange: () => {},
-      tools: { [neutral.name]: neutral, ...Object.fromEntries(tools.map((tool, index) => [tool.name, { ...tool, order: index + 1 }])) }
-    };
+  Hooks.on("getSceneControlButtons", populateControls);
+  Hooks.on("canvasReady", () => {
+    if (!registerWithTools()) return;
+    if (ui.controls?.controls?.[MODULE_ID]) {
+      delete ui.controls.controls[MODULE_ID];
+      Promise.resolve(ui.controls.render({ force: true })).catch(error => console.warn(`${LOG} ⚠️ | Toolbar refresh failed`, error));
+    }
   });
-  console.info(`${LOG} 🚀 | Initializing (target: Foundry V13, D&D5e 5.2.x–5.3.x)`);
+  console.info(`${LOG} 🚀 | Initializing (target: Foundry 14.371 / D&D5e 6.1.1)`);
 });
 
-Hooks.once("ready", async () => {
-  // All clients must honor module effect flags, including players seeing the same scene.
-  const core = Number(game.release?.generation ?? String(game.version ?? "").split(".")[0]);
-  if (core === 13 && game.system?.id === "dnd5e") installStealthStatusFilter();
+Hooks.once("ready", () => {
+  if (Number(game.release?.generation) === 14 && game.system?.id === "dnd5e" && game.system.version === "6.1.1") {
+    installStealthStatusFilter();
+  }
   if (!game.user?.isGM) return;
   if (!isSupported()) {
-    console.warn(`${LOG} ⚠️ | Unsupported core/system version: ${game.version}, ${game.system?.id} ${game.system?.version}`);
+    console.warn(`${LOG} ⚠️ | Unsupported environment: ${game.version}, ${game.system?.id} ${game.system?.version}`);
     return;
   }
-  const zft = game.modules.get("zft-tools");
-  if (zft?.active && typeof zft.api?.registerTool === "function") {
-    const applied = tools.map(tool => zft.api.registerTool(MODULE_ID, tool));
-    zftRegistered = applied.every(Boolean);
-    if (zftRegistered) console.info(`${LOG} 🔌 | Registered with optional ZFT Tools toolbar`);
-    else console.warn(`${LOG} ⚠️ | Optional ZFT Tools registration incomplete`);
-  }
-  if (!zftRegistered) {
-    // If ZFT Tools is not installed, render our own isolated toolbar group.
-    const controls = ui.controls?.controls;
-    if (controls && !controls[MODULE_ID]) {
-      // V13 toolbar controls are cached. A canvas controls render can display the fallback group
-      // after its next normal controls rebuild; initial canvas setup already fires the hook.
-      console.info(`${LOG} 🎯 | Standalone NPC Enhancer canvas toolbar available`);
-    }
-  }
+  registerWithTools();
+  if (ui.controls?.controls) populateControls(ui.controls.controls);
+  Promise.resolve(ui.controls?.render?.({ force: true })).catch(error => console.warn(`${LOG} ⚠️ | Toolbar refresh failed`, error));
 });

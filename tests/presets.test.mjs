@@ -21,19 +21,19 @@ test("HP reversal preserves damage and never goes negative", () => {
   assert.deepEqual(reversedHp(150,150,50), {max:100,value:100});
   assert.deepEqual(reversedHp(100,70,0), {max:100,value:70});
 });
-test("5.2.x Active Effect produces old-schema roll bonuses and numeric max HP value", () => {
-  const changes=effectChanges(PRESETS.elite,2,50);
+test("6.1.1 Active Effect produces native roll bonuses and numeric max HP value", () => {
+  const changes=effectChanges(PRESETS.elite,50);
   assert.equal(changes.length,11);
-  assert(changes.some(c=>c.key==="system.attributes.hp.max"&&c.value==="50"&&c.mode===2));
+  assert(changes.some(c=>c.key==="system.attributes.hp.max"&&c.value==="50"&&c.type==="add"&&c.phase==="initial"));
   assert(changes.some(c=>c.key==="system.attributes.ac.bonus"&&c.value==="1"));
-  assert(changes.some(c=>c.key==="system.bonuses.abilities.save"&&c.value==="1"));
-  assert(changes.some(c=>c.key==="system.bonuses.mwak.attack"&&c.value==="1"));
-  assert(changes.some(c=>c.key==="system.bonuses.msak.damage"&&c.value==="2"));
+  assert(changes.some(c=>c.key==="system.rolls.ability.save.bonus"&&c.value==="1"));
+  assert(changes.some(c=>c.key==="system.rolls.attack.mwak.bonus"&&c.value==="1"));
+  assert(changes.some(c=>c.key==="system.rolls.damage.msak.bonus"&&c.value==="2"));
 });
 test("Sturdy creates a visible HP Active Effect instead of empty changes", () => {
-  assert.deepEqual(effectChanges(PRESETS.sturdy,2,50), [
-    { key: "system.attributes.hp.max", mode: 2, value: "50", priority: 20 }
+  assert.deepEqual(effectChanges(PRESETS.sturdy,50), [
+    { key: "system.attributes.hp.max", type: "add", phase: "initial", value: "50", priority: 20 }
   ]);
-  assert.deepEqual(effectChanges(PRESETS.sturdy,2,0), []);
-  assert.throws(() => effectChanges(PRESETS.sturdy, 2, -50), /HP bonus/);
+  assert.deepEqual(effectChanges(PRESETS.sturdy,0), []);
+  assert.throws(() => effectChanges(PRESETS.sturdy, -50), /HP bonus/);
 });

@@ -1,4 +1,4 @@
-/** ZFT NPC Enhancer v13.0.0-dev.7 — narrow V13 effect-status suppression. */
+/** ZFT NPC Enhancer v14.0.0-dev.2 — narrow V14 effect-status suppression. */
 import { MODULE_ID } from "./presets.mjs";
 
 export const STEALTH_SETTING = "stealthMode";
@@ -17,7 +17,7 @@ export function getStealthPreference() {
   catch { return true; }
 }
 
-/** The D&D5e 5.2.x actor explicitly bypasses scrolling HP/heal text for isAdvancement.
+/** The D&D5e 6.1.1 actor explicitly bypasses scrolling HP/heal text for isAdvancement.
  * Our adjustments are not in-combat healing or damage and must not trigger concentration saves.
  * Explicitly disable concentration checks even when popups are enabled: changing
  * the temporary HP grant is bookkeeping, not an attack. Document update options
@@ -30,17 +30,17 @@ export function hpUpdateOptions(stealth = true) {
 
 let installed = false;
 /**
- * Foundry V13 emits its scrolling status text in ActiveEffect._displayScrollingStatus.
+ * Foundry V14 emits its scrolling status text in ActiveEffect._displayScrollingStatus.
  * This narrowly suppresses ONLY enabled, module-managed stealth effects, on all clients.
  * We wrap and call the original method for every other Active Effect.
- * V13 public API confirms this method; never patch createScrollingText globally.
+ * V14 API confirms this method; never patch createScrollingText globally.
  */
 export function installStealthStatusFilter() {
   if (installed) return true;
   const proto = globalThis.CONFIG?.ActiveEffect?.documentClass?.prototype;
   const original = proto?._displayScrollingStatus;
   if (typeof original !== "function") {
-    console.warn("[ZFT] ⚠️ | NPC Enhancer: V13 status-text suppression unavailable; check your Foundry build.");
+    console.warn("[ZFT] ⚠️ | NPC Enhancer: V14 status-text suppression unavailable; check your Foundry build.");
     return false;
   }
   if (original.__zftNpcEnhancerStatusFilter) { installed = true; return true; }

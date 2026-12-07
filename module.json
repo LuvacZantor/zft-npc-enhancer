@@ -2,15 +2,15 @@
   "id": "zft-npc-enhancer",
   "title": "ZFT NPC Enhancer",
   "description": "GM-only persistent selected-token NPC enhancement window. Apply, update and remove token-local HP and Active Effect bonuses.",
-  "version": "13.0.0-dev.7",
+  "version": "14.0.0-dev.2",
   "authors": [
     {
       "name": "Zantor's Realms"
     }
   ],
   "compatibility": {
-    "minimum": "13",
-    "maximum": "13"
+    "minimum": "14.371",
+    "maximum": "14"
   },
   "relationships": {
     "systems": [
@@ -18,9 +18,15 @@
         "id": "dnd5e",
         "type": "system",
         "compatibility": {
-          "minimum": "5.2.0",
-          "maximum": "5.3.999"
+          "minimum": "6.1.1",
+          "maximum": "6.1.1"
         }
+      }
+    ],
+    "recommends": [
+      {
+        "id": "zft-tools",
+        "type": "module"
       }
     ]
   },

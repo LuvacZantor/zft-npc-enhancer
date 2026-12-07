@@ -1,4 +1,4 @@
-/* ZFT NPC Enhancer v13.0.0-dev.7: compact, auto-fitting V13 workspace.
+/* ZFT NPC Enhancer v14.0.0-dev.2: compact, auto-fitting V14 workspace.
    Scoped to this application; no Foundry-global or other module overrides. */
 .zft-npc-enhancer-dialog {
   --zft-ne-window-start: #171421;
@@ -142,7 +142,7 @@
 .zft-npc-enhancer-dialog .zft-ne-actions button i { margin-right: 4px; }
 .zft-npc-enhancer-dialog :is(button, select, input):focus-visible { outline: 2px solid var(--zft-ne-focus); outline-offset: 2px; }
 .zft-npc-enhancer-dialog :is(button, select, input):disabled { opacity: 0.55; cursor: not-allowed; }
-/* Standalone V13 neutral control is registered for compatibility, but visually hidden. */
+/* Standalone V14 neutral control is registered for compatibility, but visually hidden. */
 #scene-controls :is([data-tool="zft-npc-enhancer-select"], [data-action="zft-npc-enhancer-select"]) { display: none !important; }
 /* Resize the window without forcing horizontal overflow or hiding action controls. */
 @container (max-width: 365px) {

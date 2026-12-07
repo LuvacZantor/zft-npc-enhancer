@@ -1,3 +1,18 @@
+# 14.0.0-dev.2: distinct NPC Enhancer icon
+
+Use fa-user-gear for the toolbar, standalone group, window header and Apply
+button. Compendium Manager retains its shield. Gameplay and the V14 port
+remain unchanged from the owner-reported working dev.1 build.
+
+# 14.0.0-dev.1: initial V14 candidate
+
+Native V14 effects and ApplicationV2 UI; D&D5e 6.1.1 bonus keys; effective
+maximum HP and inactive-effect safety; active-GM mutation guard; failure/retry
+regressions; full preserved V13 source; reproducible manual-install build.
+Local validation only. Live acceptance and GitHub source checkpoint pending.
+
+## Historical V13 changelog
+
 # Changelog
 
 ## 13.0.0-dev.7 — Stealth Mode for NPC Enhancer animations

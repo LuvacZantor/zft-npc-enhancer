@@ -1,0 +1,132 @@
+{
+  "module": "zft-npc-enhancer",
+  "version": "14.0.0-dev.2",
+  "base_repository": "LuvacZantor/zft-npc-enhancer",
+  "base_branch": "develop-v14",
+  "base_commit": "0f0f7ee08787ab9ba2f998ed208c5372743aca79",
+  "status": "Owner-reported initial dev.1 functionality accepted; dev.2 icon/version-only runtime correction; approved develop-v14 source checkpoint",
+  "target": {
+    "core": "14.371",
+    "dnd5e": "6.1.1",
+    "node": "24.22.3"
+  },
+  "protected_reference_files": [
+    {
+      "path": "reference/v13/CHANGELOG.md",
+      "size": 5083,
+      "lines": 59,
+      "sha256": "6eec66ffe9191dc6ce86c4523385d34df8310629423f29a04c9886bd2ae3eb01",
+      "git_blob": "f25ddbf3a4f7e14ba7315b184ca06cd6003e33c1"
+    },
+    {
+      "path": "reference/v13/LICENSE",
+      "size": 1069,
+      "lines": 21,
+      "sha256": "b1e011e213bf927fda561cb53f79c6790c411393a1d3f7db027461af95ac45c6",
+      "git_blob": "bd94e2af2e17272c2afb446f315a44926602362c"
+    },
+    {
+      "path": "reference/v13/README.md",
+      "size": 13350,
+      "lines": 116,
+      "sha256": "54258f6139767e145cd4bd2f053cb69f7ea2aed72b857f3218e5261bf1ede6c0",
+      "git_blob": "255852680c3b5bc286e66e108b1d4d47d5e38dfa"
+    },
+    {
+      "path": "reference/v13/docs/DEVELOPMENT-HANDOFF.md",
+      "size": 11506,
+      "lines": 95,
+      "sha256": "ffe40e182b063a365bf1c6a4a7d3d0377ae6b8c369d9bdefc146094e3dfeb6bb",
+      "git_blob": "04d806aa93afecdfb55386a47943bdfa6767a8ca"
+    },
+    {
+      "path": "reference/v13/module.json",
+      "size": 665,
+      "lines": 33,
+      "sha256": "81ad68846cd5c6432dfa508410bd2320ca645990ec5ef8c94b1fff37bb33ffa2",
+      "git_blob": "9bd62ee604d2459667b8d5c4c37538216b4cd9b8"
+    },
+    {
+      "path": "reference/v13/scripts/main.mjs",
+      "size": 2879,
+      "lines": 56,
+      "sha256": "c7dfac34d53f69f6be294f70304052e41a5a875aad4ad2051bec140782071273",
+      "git_blob": "4a2a8f430c949d176b5005753efa5a33bbbd754a"
+    },
+    {
+      "path": "reference/v13/scripts/presets.mjs",
+      "size": 2966,
+      "lines": 68,
+      "sha256": "c1d7d6568669884cc5930615a19aeccea4979cb7e37396792fcdd6b6569ff96d",
+      "git_blob": "f26ad32d8ce125f9cdc76c5539d0c25eb39c3e61"
+    },
+    {
+      "path": "reference/v13/scripts/service.mjs",
+      "size": 18140,
+      "lines": 315,
+      "sha256": "289d6eeae0ca7f6d44986d9016aba2fdeb5ccbc0298fc3dfceef357a6f1441ae",
+      "git_blob": "728ccbadc36170c70c18bba0ff3e9ae5df7bf6d6"
+    },
+    {
+      "path": "reference/v13/scripts/stealth.mjs",
+      "size": 2735,
+      "lines": 57,
+      "sha256": "0f22cb1d6fd829af822f95fb51f24ada1001528644983a5490a78a2615780de4",
+      "git_blob": "9b457eff644d7393e7a78bf5c99a5c1a5c1b1485"
+    },
+    {
+      "path": "reference/v13/scripts/ui.mjs",
+      "size": 15176,
+      "lines": 287,
+      "sha256": "d0cd97c6c8e03a9c477db9585993d061c1f6c2b19c30650ecca03e9953d7d5d3",
+      "git_blob": "be259b697e150e877005990933264202f11adda7"
+    },
+    {
+      "path": "reference/v13/styles/main.css",
+      "size": 9344,
+      "lines": 164,
+      "sha256": "b5f105f7b676d5db6321c87a65647aabe5032d2b41d11b11648b5c868326da8b",
+      "git_blob": "54a104f7fe274ba48b310e7d0abdf48ef562d94a"
+    },
+    {
+      "path": "reference/v13/tests/presets.test.mjs",
+      "size": 2136,
+      "lines": 39,
+      "sha256": "8048ce01bb244aba9c3fdb90acdc4af3315e4d6d142934a1b8c1f131d7cffd82",
+      "git_blob": "004abd75e199077d943e1bc3b6d225e230c6e706"
+    },
+    {
+      "path": "reference/v13/tests/service.test.mjs",
+      "size": 16281,
+      "lines": 304,
+      "sha256": "703482156fc348de13e2f6a70fbf59bce212acb8dc3e6de6129c75ca7eeb863f",
+      "git_blob": "492a2609f8965136770fa1550a6fe95bda43b2b7"
+    },
+    {
+      "path": "reference/v13/tests/stealth.test.mjs",
+      "size": 2514,
+      "lines": 50,
+      "sha256": "5234e5882c4ddc5aaa9aa703f7d7a9d4149525b3ff20aa385f4e7e15883a9544",
+      "git_blob": "8a5aaeba3ad6ebd70f79e7f320746c39f9acdc94"
+    },
+    {
+      "path": "reference/v13/tests/ui.test.mjs",
+      "size": 10559,
+      "lines": 221,
+      "sha256": "8674cafbe431906c2270bd353544e481e0366f6c209cf03867457deb0c06ef56",
+      "git_blob": "52a589e1f2417be842c6c7f06e0f7c46ee072b0c"
+    }
+  ],
+  "upstream": {
+    "dnd5e": "bc1b2c921e2f306dc5079f8de883ad64607118a6",
+    "dae_14.6.10": "37db5c0efe4d3e100fe73083b1419d1b82b3171f",
+    "midi_14.7.1": "e7e3e70d2ce5730e3c45b164b3ba6ceee73227e9",
+    "cat_0.1.11": "f29cc5829b4b4dddf5c4da7e21a1d9e50923107a",
+    "cpr_2.1.11": "4d838b705402061c842d6f2e1de73bd95a89f40b"
+  },
+  "accepted_runtime_baseline": {
+    "version": "14.0.0-dev.1",
+    "zip_sha256": "a5f5e5b1134534b31311bfbe4f2e6d8977ce16785749301e169d27dbbaddc79c",
+    "method": "owner-reported current use; exact individual live cases not supplied"
+  }
+}

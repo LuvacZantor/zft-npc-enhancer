@@ -1,9 +1,9 @@
-/** ZFT NPC Enhancer v13.0.0-dev.7 — compact, auto-fitting selection-aware GM workspace (V13). */
+/** ZFT NPC Enhancer v14.0.0-dev.2 — compact, auto-fitting selection-aware GM workspace (V14). */
 import { MODULE_ID, PRESETS, validateEnhancement } from "./presets.mjs";
 import { selectedTokenIds, inspectSelection, runSelected, verifyEnvironment } from "./service.mjs";
 import { STEALTH_SETTING, getStealthPreference } from "./stealth.mjs";
 
-const DIALOG_CLASSES = ["dialog", "zft-npc-enhancer-dialog"];
+const DIALOG_CLASSES = ["zft-npc-enhancer-dialog"];
 let activeDialog = null;
 let stopListeners = () => {};
 let activeRoot = null;
@@ -60,7 +60,7 @@ function summary(details) {
   };
 }
 
-/** Let the compact V13 Dialog grow with its content, avoiding scrollbars when it fits the viewport.
+/** Let the compact V14 application grow with its content, avoiding scrollbars when it fits the viewport.
  * Very short viewports or unusually large selections use an accessible overflow fallback.
  * The resize is deferred to the next paint so token chips and feedback can affect height.
  */
@@ -71,7 +71,7 @@ function scheduleFit() {
     pendingFit = false;
     const root = activeRoot;
     if (!root || !activeDialog) return;
-    const dialog = root.closest?.(".app");
+    const dialog = activeDialog.element;
     const content = root.querySelector(".zft-ne-shell");
     if (!dialog || !content) return;
     const header = dialog.querySelector(".window-header");
@@ -120,7 +120,7 @@ function refreshSelection() {
   const status = root.querySelector(".zft-ne-selection-help");
   if (status) {
     const text = [];
-    if (counts.legacy.length) text.push(`${counts.legacy.length} older or incomplete enhancement(s) must be removed before replacement.`);
+    if (counts.legacy.length) text.push(`${counts.legacy.length} older, inactive or incomplete enhancement(s): use Remove or review the reported state.`);
     if (counts.unsupported.length) text.push(`${counts.unsupported.length} invalid/linked/PC token(s) cannot be modified.`);
     if (!text.length && counts.update.length && counts.apply.length) text.push("Apply affects new NPCs; Update and Remove affect already enhanced NPCs.");
     status.textContent = text.join(" ");
@@ -211,7 +211,7 @@ function contentMarkup() {
       </div>
       <p class="zft-ne-result" role="status" aria-live="polite"></p>
       <div class="zft-ne-actions" role="group" aria-label="Enhancement actions">
-        <button type="button" class="zft-ne-primary" data-ne-action="apply" hidden><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> <span>Apply</span></button>
+        <button type="button" class="zft-ne-primary" data-ne-action="apply" hidden><i class="fa-solid fa-user-gear" aria-hidden="true"></i> <span>Apply</span></button>
         <button type="button" class="zft-ne-primary" data-ne-action="update" hidden><i class="fa-solid fa-pen" aria-hidden="true"></i> <span>Update</span></button>
         <button type="button" class="zft-ne-danger" data-ne-action="remove" hidden><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> <span>Remove</span></button>
         <button type="button" class="zft-ne-close" data-ne-action="close"><i class="fa-solid fa-xmark" aria-hidden="true"></i> <span>Close</span></button>
@@ -220,29 +220,30 @@ function contentMarkup() {
   </div>`;
 }
 
-/** Open once, permit live canvas token changes, and retain the same window after an action. */
-export function openEnhancer() {
-  try { verifyEnvironment(); } catch (error) { notify(error); return; }
-  if (activeDialog) {
-    activeDialog.bringToTop?.();
-    refreshSelection();
-    return activeDialog;
-  }
-  lastSelection = "";
-  activeDialog = new Dialog({
-    title: "ZFT NPC Enhancer",
-    content: contentMarkup(),
-    buttons: {}, // Actions are inside the window: Dialog.submit would close it.
-    render: html => {
-      const root = html[0] ?? html;
+class EnhancerApplication extends foundry.applications.api.ApplicationV2 {
+  static DEFAULT_OPTIONS = {
+    id: "zft-npc-enhancer-window", classes: DIALOG_CLASSES,
+    position: { width: 460, height: "auto" },
+    window: { title: "ZFT NPC Enhancer", icon: "fa-solid fa-user-gear", resizable: true }
+  };
+
+  async _renderHTML() { return contentMarkup(); }
+  _replaceHTML(result, content) { content.innerHTML = result; }
+  _canDetach() { return false; }
+  _onRender(context, options) {
+    super._onRender(context, options);
+      const root = this.element;
+      this._listeners?.abort();
+      this._listeners = new AbortController();
+      const on = (node, type, handler) => node.addEventListener(type, handler, { signal: this._listeners.signal });
       activeRoot = root;
       const form = formFrom(root);
       if (!form) return;
-      form.addEventListener("submit", event => event.preventDefault());
+      on(form, "submit", event => event.preventDefault());
       const stealthInput = fieldInput(form, "stealth");
       if (stealthInput) {
         stealthInput.checked = getStealthPreference();
-        stealthInput.addEventListener("change", () => {
+        on(stealthInput, "change", () => {
           Promise.resolve(game.settings?.set?.(MODULE_ID, STEALTH_SETTING, stealthInput.checked))
             .catch(error => console.warn("[ZFT] ⚠️ | Could not save Stealth Mode preference", error));
         });
@@ -253,24 +254,47 @@ export function openEnhancer() {
         if (description) description.textContent = descriptions[preset.value] ?? descriptions.custom;
         scheduleFit();
       };
-      preset.addEventListener("change", () => {
+      on(preset, "change", () => {
         if (PRESETS[preset.value]) setValues(root, PRESETS[preset.value], preset.value);
         updateDescription();
       });
       for (const { key } of fields) {
-        fieldInput(form, key).addEventListener("input", () => { preset.value = "custom"; updateDescription(); });
+        on(fieldInput(form, key), "input", () => { preset.value = "custom"; updateDescription(); });
       }
       for (const action of ["apply", "update", "remove"]) {
-        root.querySelector(`[data-ne-action="${action}"]`).addEventListener("click", () => void takeAction(action, root));
+        on(root.querySelector(`[data-ne-action="${action}"]`), "click", () => void takeAction(action, root));
       }
-      root.querySelector('[data-ne-action="close"]').addEventListener("click", () => void activeDialog?.close());
+      on(root.querySelector('[data-ne-action="close"]'), "click", () => void activeDialog?.close());
       listenToSceneSelection();
       refreshSelection();
-    },
-    close: () => { stopListeners(); activeRoot = null; activeDialog = null; busy = false; lastSelection = ""; }
-  }, { width: 460, height: "auto", classes: DIALOG_CLASSES, resizable: true });
-  activeDialog.render(true);
-  return activeDialog;
+
+      if (busy) root.querySelectorAll("[data-ne-action]").forEach(button => { button.disabled = true; });
+  }
+  _onClose(options) {
+    super._onClose(options);
+    this._listeners?.abort();
+    if (activeDialog === this) {
+      stopListeners(); activeRoot = null; activeDialog = null; lastSelection = "";
+    }
+  }
+}
+
+/** Open/focus one persistent native V14 workspace. No form submit closes the window. */
+export function openEnhancer() {
+  try { verifyEnvironment(); } catch (error) { notify(error); return; }
+  if (activeDialog) {
+    activeDialog.bringToFront();
+    if (activeDialog.minimized) void activeDialog.maximize();
+    refreshSelection();
+    return activeDialog;
+  }
+  lastSelection = "";
+  const app = activeDialog = new EnhancerApplication();
+  Promise.resolve(app.render({ force: true })).catch(error => {
+    if (activeDialog === app) { stopListeners(); activeRoot = null; activeDialog = null; }
+    notify(error);
+  });
+  return app;
 }
 
 /** Backwards-compatible API alias; opens the same combined window. */
